@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BMI 计算器</title>
+  <style>
+    :root {
+      --bg-1: #0f172a;
+      --bg-2: #1e293b;
+      --accent: #38bdf8;
+      --accent-2: #0ea5e9;
+      --glass: rgba(255, 255, 255, 0.08);
+      --glass-border: rgba(255, 255, 255, 0.15);
+      --text: #f1f5f9;
+      --text-dim: #94a3b8;
+      --c-under: #38bdf8;
+      --c-normal: #22c55e;
+      --c-over: #f59e0b;
+      --c-obese: #ef4444;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 20%, #0c4a6e 0%, transparent 45%),
+                  radial-gradient(circle at 80% 80%, #075985 0%, transparent 45%),
+                  linear-gradient(135deg, var(--bg-1), var(--bg-2));
+      background-attachment: fixed;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 880px;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(40px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .header {
+      padding: 36px 40px 24px;
+      text-align: center;
+    }
+
+    .header .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      letter-spacing: 1px;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 6px 16px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+
+    .header h1 {
+      font-size: 34px;
+      font-weight: 700;
+      background: linear-gradient(90deg, #7dd3fc, #38bdf8);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header p { color: var(--text-dim); margin-top: 8px; font-size: 15px; }
+
+    .body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+    }
+
+    .panel { padding: 8px 40px 40px; }
+
+    .field { margin-bottom: 22px; }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+    }
+
+    .field label .val { color: var(--text); font-weight: 600; }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrap input[type="number"] {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 14px 56px 14px 16px;
+      font-size: 18px;
+      color: var(--text);
+      transition: 0.25s;
+    }
+
+    .input-wrap input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.18);
+    }
+
+    .input-wrap .unit {
+      position: absolute;
+      right: 16px;
+      color: var(--text-dim);
+      font-size: 14px;
+      pointer-events: none;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin-top: 12px;
+      -webkit-appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.15);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 2px 10px rgba(99, 102, 241, 0.6);
+      transition: 0.2s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+    .gender-toggle { display: flex; gap: 12px; }
+
+    .gender-btn {
+      flex: 1;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid var(--glass-border);
+      background: rgba(0, 0, 0, 0.2);
+      color: var(--text-dim);
+      font-size: 15px;
+      cursor: pointer;
+      transition: 0.25s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .gender-btn.active {
+      color: #fff;
+      border-color: transparent;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.4);
+    }
+
+    .calc-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 16px;
+      border: none;
+      border-radius: 14px;
+      font-size: 17px;
+      font-weight: 600;
+      color: #fff;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 10px 30px rgba(99, 102, 241, 0.45);
+      transition: 0.25s;
+    }
+
+    .calc-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(99, 102, 241, 0.6); }
+    .calc-btn:active { transform: translateY(0); }
+
+    .result {
+      border-left: 1px solid var(--glass-border);
+      background: rgba(0, 0, 0, 0.15);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .gauge {
+      position: relative;
+      width: 200px;
+      height: 200px;
+      margin-bottom: 8px;
+    }
+
+    .gauge svg { transform: rotate(-90deg); }
+
+    .gauge .center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gauge .center .num {
+      font-size: 46px;
+      font-weight: 700;
+      line-height: 1;
+      transition: 0.4s;
+    }
+
+    .gauge .center .lbl { font-size: 13px; color: var(--text-dim); margin-top: 6px; }
+
+    .tag {
+      display: inline-block;
+      padding: 8px 22px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 600;
+      margin: 14px 0 10px;
+      transition: 0.4s;
+    }
+
+    .advice { font-size: 14px; color: var(--text-dim); max-width: 240px; line-height: 1.6; min-height: 44px; }
+
+    .scale {
+      display: flex;
+      width: 100%;
+      max-width: 260px;
+      margin-top: 18px;
+      border-radius: 8px;
+      overflow: hidden;
+      font-size: 11px;
+    }
+
+    .scale div {
+      flex: 1;
+      padding: 6px 0;
+      text-align: center;
+      color: #fff;
+      opacity: 0.45;
+      transition: 0.3s;
+    }
+
+    .scale div.on { opacity: 1; transform: scaleY(1.25); }
+
+    @media (max-width: 720px) {
+      .body { grid-template-columns: 1fr; }
+      .result { border-left: none; border-top: 1px solid var(--glass-border); padding: 36px 0; }
+      .header h1 { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <span class="badge">● HEALTH TOOLKIT</span>
+      <h1>BMI 身体质量指数计算器</h1>
+      <p>输入你的身高与体重，即时了解你的健康区间</p>
+    </div>
+
+    <div class="body">
+      <div class="panel">
+        <div class="field">
+          <label>性别</label>
+          <div class="gender-toggle">
+            <button class="gender-btn active" data-gender="male">♂ 男性</button>
+            <button class="gender-btn" data-gender="female">♀ 女性</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>身高 <span class="val" id="hVal">170 cm</span></label>
+          <div class="input-wrap">
+            <input type="number" id="height" value="170" min="100" max="230" />
+            <span class="unit">cm</span>
+          </div>
+          <input type="range" id="hRange" min="100" max="230" value="170" />
+        </div>
+
+        <div class="field">
+          <label>体重 <span class="val" id="wVal">65 kg</span></label>
+          <div class="input-wrap">
+            <input type="number" id="weight" value="65" min="20" max="200" />
+            <span class="unit">kg</span>
+          </div>
+          <input type="range" id="wRange" min="20" max="200" value="65" />
+        </div>
+
+        <button class="calc-btn" id="calcBtn">计算 BMI</button>
+      </div>
+
+      <div class="result">
+        <div class="gauge">
+          <svg width="200" height="200">
+            <circle cx="100" cy="100" r="86" stroke="rgba(255,255,255,0.1)" stroke-width="14" fill="none" />
+            <circle id="arc" cx="100" cy="100" r="86" stroke="var(--c-normal)" stroke-width="14"
+              fill="none" stroke-linecap="round" stroke-dasharray="540" stroke-dashoffset="540" />
+          </svg>
+          <div class="center">
+            <div class="num" id="bmiNum">0.0</div>
+            <div class="lbl">你的 BMI</div>
+          </div>
+        </div>
+
+        <div class="tag" id="tag" style="background: rgba(34,197,94,0.15); color: var(--c-normal);">等待计算</div>
+        <div class="advice" id="advice">填写左侧信息后点击「计算 BMI」查看结果与建议。</div>
+
+        <div class="scale">
+          <div data-zone="under" style="background: var(--c-under)">偏瘦</div>
+          <div data-zone="normal" style="background: var(--c-normal)">正常</div>
+          <div data-zone="over" style="background: var(--c-over)">偏胖</div>
+          <div data-zone="obese" style="background: var(--c-obese)">肥胖</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const els = {
+      height: document.getElementById('height'),
+      weight: document.getElementById('weight'),
+      hRange: document.getElementById('hRange'),
+      wRange: document.getElementById('wRange'),
+      hVal: document.getElementById('hVal'),
+      wVal: document.getElementById('wVal'),
+      bmiNum: document.getElementById('bmiNum'),
+      tag: document.getElementById('tag'),
+      advice: document.getElementById('advice'),
+      arc: document.getElementById('arc'),
+      btn: document.getElementById('calcBtn'),
+    };
+
+    let gender = 'male';
+
+    const zones = [
+      { key: 'under', max: 18.5, color: 'var(--c-under)', label: '偏瘦',
+        advice: '你的体重偏低，建议均衡饮食、适当增加优质蛋白与热量摄入。' },
+      { key: 'normal', max: 24, color: 'var(--c-normal)', label: '正常',
+        advice: '太棒了！你的体重处于健康区间，请继续保持良好的生活习惯。' },
+      { key: 'over', max: 28, color: 'var(--c-over)', label: '偏胖',
+        advice: '体重略高，建议控制精制糖与油脂摄入，每周保持规律有氧运动。' },
+      { key: 'obese', max: 99, color: 'var(--c-obese)', label: '肥胖',
+        advice: '体重偏高，建议在专业指导下调整饮食结构并坚持运动，关注健康。' },
+    ];
+
+    // 性别切换
+    document.querySelectorAll('.gender-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.gender-btn').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        gender = b.dataset.gender;
+      });
+    });
+
+    // 同步输入框与滑块
+    function bind(input, range, label, unit) {
+      const sync = (src, dst) => {
+        dst.value = src.value;
+        label.textContent = src.value + ' ' + unit;
+      };
+      input.addEventListener('input', () => sync(input, range));
+      range.addEventListener('input', () => sync(range, input));
+    }
+    bind(els.height, els.hRange, els.hVal, 'cm');
+    bind(els.weight, els.wRange, els.wVal, 'kg');
+
+    function getZone(bmi) {
+      return zones.find(z => bmi < z.max) || zones[zones.length - 1];
+    }
+
+    function calculate() {
+      const h = parseFloat(els.height.value) / 100;
+      const w = parseFloat(els.weight.value);
+      if (!h || !w || h <= 0) return;
+
+      const bmi = w / (h * h);
+      const zone = getZone(bmi);
+
+      // 数字滚动动画
+      animateNumber(0, bmi, 600);
+
+      // 进度环 (BMI 12~40 映射到圆环)
+      const pct = Math.min(Math.max((bmi - 12) / (40 - 12), 0), 1);
+      const circ = 540;
+      els.arc.style.strokeDashoffset = circ - circ * pct;
+      els.arc.style.stroke = zone.color;
+      els.bmiNum.style.color = zone.color;
+
+      // 标签
+      els.tag.textContent = zone.label;
+      els.tag.style.background = zone.color.replace('var(--c-', 'rgba-');
+      els.tag.style.color = zone.color;
+      els.tag.style.background = hexBg(zone.key);
+      els.advice.textContent = zone.advice;
+
+      // 刻度高亮
+      document.querySelectorAll('.scale div').forEach(d => {
+        d.classList.toggle('on', d.dataset.zone === zone.key);
+      });
+    }
+
+    function hexBg(key) {
+      const map = {
+        under: 'rgba(56,189,248,0.18)',
+        normal: 'rgba(34,197,94,0.18)',
+        over: 'rgba(245,158,11,0.18)',
+        obese: 'rgba(239,68,68,0.18)',
+      };
+      return map[key];
+    }
+
+    function animateNumber(from, to, dur) {
+      const start = performance.now();
+      function step(now) {
+        const t = Math.min((now - start) / dur, 1);
+        const ease = 1 - Math.pow(1 - t, 3);
+        els.bmiNum.textContent = (from + (to - from) * ease).toFixed(1);
+        if (t < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    els.btn.addEventListener('click', calculate);
+    // 初始计算一次
+    calculate();
+  </script>
+</body>
+</html>
